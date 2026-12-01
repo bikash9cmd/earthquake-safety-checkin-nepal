@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import urllib.request
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -107,6 +108,34 @@ def to_event(q: Quake, d: Decision) -> dict:
         "lat": q.lat, "lon": q.lon, "depth_km": q.depth_km, "usgs_ids": list(q.ids),
         "nearest_city": d.nearest_city, "distance_km": d.distance_km, "opened_by": "usgs-feed",
         "severity": "major" if q.mag >= config.MAJOR_MAGNITUDE else "watch",
+    }
+
+
+_LABEL = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$")
+
+
+def manual_event(label: str, mag: float, place: str, now_ms: int, usgs_id: str | None = None) -> dict:
+    """An event opened by hand (scripts/open_event.py): a drill, a quake USGS hasn't published
+    yet, or an activator outage.
+
+    The id is built from the start time, in the same format as Quake.event_id, never typed by the
+    operator: list_events and latest_checkin order events by id, so an id that disagrees with
+    started_at puts the event in the wrong place in the banner and in status lookups. Severity
+    follows the same threshold as the activator, so a manual M6.5 pages like an automatic one.
+    """
+    if not isinstance(label, str) or not _LABEL.match(label):
+        raise ValueError("label must be 1-40 lowercase letters, digits or hyphens, e.g. 'drill'")
+    mag = float(mag)
+    if not 0 <= mag <= 10:
+        raise ValueError(f"magnitude must be between 0 and 10, got {mag}")
+    place = (place or "").strip()
+    if not place:
+        raise ValueError("place must not be empty")
+    t = datetime.fromtimestamp(now_ms / 1000, UTC)
+    return {
+        "event_id": f"{t:%Y-%m-%dT%H%MZ}-{label}", "started_at": int(now_ms), "mag": mag,
+        "place": place, "usgs_ids": [usgs_id] if usgs_id else [], "opened_by": "manual",
+        "severity": "major" if mag >= config.MAJOR_MAGNITUDE else "watch",
     }
 
 
