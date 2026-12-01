@@ -17,7 +17,7 @@ Most of the ways this system fails under load are fixed by a support ticket or a
 
 ## Drill (twice a year)
 
-1. Open a drill event: `python scripts/open_event.py --id 2026-10-20T0400Z-drill --mag 0 --place "Drill"`.
+1. Open a drill event: `python scripts/open_event.py --label drill --mag 0 --place "Drill"`. The id is built from the current time (e.g. `2026-12-01T0412Z-drill`), so the same command works for every drill.
 2. Check in from the web page, from SMS (`THIK`), and look both up.
 3. Check the summary shows both, in the right districts.
 4. **Promote the standby** (below), look the same numbers up through the standby API directly, check in once there, then fail back.
