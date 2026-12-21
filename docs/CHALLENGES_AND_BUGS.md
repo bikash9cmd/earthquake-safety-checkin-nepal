@@ -80,6 +80,8 @@ What went wrong while building this, roughly in the order I hit it, with the evi
 
 **Fix:** Devanagari names for the districts hit hardest in 2015 and 2023, and a search through all the words. **Test:** parametrised cases in `test_sms_keywords_in_english_romanised_nepali_and_devanagari`.
 
+**Follow-up:** the search still looked at one word at a time, so the four two-word districts (Eastern Rukum, Western Rukum, Nawalparasi East and West) never matched by SMS and were counted as "Unknown". Each position now tries the word with its neighbour first. **Test:** `test_sms_two_word_districts`.
+
 ### 10. "Recorded: you needs help."
 
 **Symptom:** the demo's English SMS confirmation.

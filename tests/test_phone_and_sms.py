@@ -45,6 +45,26 @@ def test_sms_keywords_in_english_romanised_nepali_and_devanagari(text, status, d
     assert (cmd.kind, cmd.status, cmd.district, cmd.lang) == ("checkin", status, district, lang)
 
 
+@pytest.mark.parametrize("text,district,note", [
+    ("safe eastern rukum", "Eastern Rukum", ""),
+    ("HELP Western Rukum road blocked", "Western Rukum", "road blocked"),
+    ("help rukum east", "Eastern Rukum", ""),
+    ("injured nawalparasi east leg hurt", "Nawalparasi East", "leg hurt"),
+    ("ok, at home Nawalparasi West.", "Nawalparasi West", "at home"),
+    ("safe Eastern-Rukum", "Eastern Rukum", ""),
+])
+def test_sms_two_word_districts(text, district, note):
+    cmd = parse_sms(text)
+    assert (cmd.kind, cmd.district, cmd.note) == ("checkin", district, note)
+
+
+def test_sms_two_word_lookup_does_not_swallow_a_one_word_district():
+    cmd = parse_sms("help kathmandu house fell")
+    assert (cmd.district, cmd.note) == ("Kathmandu", "house fell")
+    cmd = parse_sms("safe at home in dang")
+    assert (cmd.district, cmd.note) == ("Dang", "at home in")
+
+
 def test_sms_numbers_become_contacts_and_leave_the_note():
     cmd = parse_sms("HELP gorkha house fell 9841000001 ९८५१०००००२")
     assert cmd.numbers == ["+9779841000001", "+9779851000002"]

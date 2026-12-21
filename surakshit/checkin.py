@@ -167,16 +167,31 @@ def parse_sms(text: str) -> SmsCommand:
     status = _SMS_STATUS.get(first)
     if status is None:
         return SmsCommand(kind="unknown", lang=_guess_lang(text))
-    words = rest[1:]
-    district = None
-    # The district can be anywhere: "safe kavre", but also "ठीक छु काठमाडौं" ("I'm fine, Kathmandu").
-    for i, w in enumerate(words):
-        district = district_from(w.strip(".,!।"))
-        if district:
-            words = words[:i] + words[i + 1:]
-            break
+    district, words = _take_district(rest[1:])
     return SmsCommand(kind="checkin", status=status, district=district, note=" ".join(words),
                       numbers=numbers[: config.MAX_CONTACTS], lang=lang)
+
+
+def _take_district(words: list[str]) -> tuple[str | None, list[str]]:
+    """Find the district in an SMS and return it with the remaining words.
+
+    The district can be anywhere: "safe kavre", but also "ठीक छु काठमाडौं" ("I'm fine, Kathmandu").
+    Four districts have two-word names (Eastern Rukum, Western Rukum, Nawalparasi East/West), so
+    each position tries the word with its neighbour before the word alone. Matching one word at a
+    time never found them, and their SMS check-ins were all counted as "Unknown".
+    """
+    def clean(w: str) -> str:
+        return w.strip(".,!।")
+
+    for i in range(len(words)):
+        if i + 1 < len(words):
+            district = district_from(clean(words[i]) + clean(words[i + 1]))
+            if district:
+                return district, words[:i] + words[i + 2:]
+        district = district_from(clean(words[i]))
+        if district:
+            return district, words[:i] + words[i + 1:]
+    return None, words
 
 
 def _guess_lang(text: str) -> str:
